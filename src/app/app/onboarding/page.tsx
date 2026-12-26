@@ -28,11 +28,11 @@ export default function Onboarding() {
                         <Field>
                             <FieldLabel htmlFor="workspace">
                                 Workspace
-                                <Input id="workspace" name="workspace" type="text" required/>
+                                <Input id="workspace" name="workspace" type="text" maxLength={100} required/>
                             </FieldLabel>
                             <FieldLabel htmlFor="store">
                                 Store
-                                <Input id="store" name="store" type="text" required/>
+                                <Input id="store" name="store" type="text" maxLength={100} required/>
                             </FieldLabel>
                             <FieldLabel htmlFor="url">
                                 Store Url

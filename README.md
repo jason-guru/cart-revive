@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CartRevive
 
-## Getting Started
+AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive will send a recovery email written by AI from their actual cart, stop as soon as they buy, and show the store owner how much revenue was recovered.
 
-First, run the development server:
+**Live app:** https://cart-revive-navy.vercel.app/login
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> **Status: in development.** Accounts, workspaces, stores and data isolation work today. Cart capture, emails and AI messages are next; see the [roadmap](#roadmap).
+
+## What works today
+
+- Sign-up and login with Supabase Auth
+- Onboarding that creates a workspace and a store, and shows the store's plugin key once
+- A dashboard that lists the user's stores
+- Data isolation between customers, enforced by the database and covered by automated tests
+
+## Stack
+
+- **App:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS
+- **Database and auth:** Supabase (Postgres 17, Row Level Security)
+- **Hosting:** Vercel
+
+## Data isolation
+
+Many stores share one database, so each customer must only ever reach their own data. Postgres enforces this itself, so a missing filter in the app code can't expose another customer's data.
+
+| Layer | What it does |
+| --- | --- |
+| Row Level Security | It is on for every table. Users only see rows that belong to a workspace they are a member of. |
+| Minimal grants | Logged-in users get only the access the app needs. Logged-out visitors have no access to the tables. |
+| Controlled creation | Users can only add workspaces and stores through two database functions, which check who is calling. |
+| Protected secrets | Webhook secrets have their own table, which users can't read. Each secret is shown once, when the store is created. |
+
+The [isolation test](supabase/tests/rls_isolation.test.sql) signs in as one customer and checks that they:
+
+1. see only their own carts
+2. see only their own stores
+3. see only their own workspace
+4. can't read webhook secrets
+5. can't move a store into another customer's workspace
+
+The rules are in the [security migration](supabase/migrations/20261225142550_add_rls_and_functions.sql).
+
+## Data model
+
+```
+workspaces               a customer account
+├── workspace_members    who can access it
+└── stores               its WooCommerce shops
+    ├── store_secrets    each shop's webhook secret
+    └── carts            each shop's shopping carts
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run it locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Install the dependencies and start Supabase. The first start downloads its containers and takes a few minutes.
 
-## Learn More
+   ```bash
+   npm install
+   supabase start
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. Create `.env.local` with the API URL and publishable key that `supabase status` shows:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. Start the app:
 
-## Deploy on Vercel
+   ```bash
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. Open http://localhost:4000/login and sign up with any email address.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Useful commands
+
+| Command | What it does |
+| --- | --- |
+| `supabase test db` | Runs the data isolation tests |
+| `supabase db reset` | Rebuilds the local database from the migrations and deletes its data |
+| `supabase gen types typescript --local > src/lib/database.types.ts` | Updates the TypeScript types after a migration changes |
+| `npm run lint` | Checks the code with ESLint |
+
+## Roadmap
+
+- [x] Database, data isolation, login and onboarding
+- [ ] WooCommerce plugin: cart capture, signed webhooks and cart restore links
+- [ ] Scheduled recovery emails that stop on purchase
+- [ ] AI-written messages with discount limits and a fallback template
+- [ ] Dashboard with recovered revenue and live updates
+- [ ] Demo store and case study
