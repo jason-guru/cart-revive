@@ -4,18 +4,20 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 
 **Live app:** https://cart-revive-navy.vercel.app/login
 
-> **Status: in development.** Accounts, workspaces, stores and data isolation work today. Cart capture, emails and AI messages are next; see the [roadmap](#roadmap).
+> **Status: in development.** Accounts, workspaces, stores and data isolation work today, and the WooCommerce plugin can be installed and configured. It doesn't send carts yet. Cart capture, emails and AI messages are next; see the [roadmap](#roadmap).
 
 ## What works today
 
 - Sign-up and login with Supabase Auth
 - Onboarding that creates a workspace and a store, and shows the store's plugin key once
-- A dashboard that lists the user's stores
+- A dashboard that lists the user's stores and their IDs
+- A WooCommerce plugin with a settings page for the CartRevive URL, store ID and secret key
 - Data isolation between customers, enforced by the database and covered by automated tests
 
 ## Stack
 
 - **App:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS
+- **Plugin:** PHP 8.1+, WordPress, WooCommerce
 - **Database and auth:** Supabase (Postgres 17, Row Level Security)
 - **Hosting:** Vercel
 
@@ -76,6 +78,38 @@ You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides
 
 4. Open http://localhost:4000/login and sign up with any email address.
 
+### Run a local WooCommerce store
+
+[docker-compose.yml](docker-compose.yml) runs WordPress on port 8888 and mounts the plugin from [plugin/cartrevive](plugin/cartrevive), so PHP edits show up on refresh.
+
+1. Start WordPress, then install WooCommerce and the plugin. Activate both in one command: WooCommerce's first-run setup can skip the WP-CLI command that follows its activation.
+
+   ```bash
+   docker compose up -d --wait
+   docker compose run --rm cli wp core install --url=http://localhost:8888 --title=CartRevive --admin_user=admin --admin_password=password --admin_email=admin@example.com --skip-email
+   docker compose run --rm cli wp plugin install woocommerce
+   docker compose run --rm cli wp plugin activate woocommerce cartrevive
+   ```
+
+2. Add a product and turn on Cash on delivery for test orders. The first command may print nothing.
+
+   ```bash
+   docker compose run --rm cli wp option update woocommerce_currency USD
+   docker compose run --rm cli wp wc product create --name="Blue Mug" --regular_price=18 --user=admin
+   docker compose run --rm cli wp wc payment_gateway update cod --enabled=true --user=admin
+   ```
+
+3. In the CartRevive app, create a store with the URL `http://localhost:8888`. Copy its secret key when it's shown, and its store ID from the dashboard.
+4. Log in at http://localhost:8888/wp-admin (`admin` / `password`), open **WooCommerce → CartRevive** and save:
+
+   | Field | Value |
+   | --- | --- |
+   | CartRevive URL | `http://host.docker.internal:4000` |
+   | Store ID | the ID from the dashboard |
+   | Secret key | the key shown when you created the store |
+
+The CartRevive URL isn't `localhost:4000` because WordPress runs inside Docker, where `localhost` is the container itself. These steps were tested with Docker Desktop, which provides the `host.docker.internal` name.
+
 ### Useful commands
 
 | Command | What it does |
@@ -84,10 +118,14 @@ You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides
 | `supabase db reset` | Rebuilds the local database from the migrations and deletes its data |
 | `supabase gen types typescript --local > src/lib/database.types.ts` | Updates the TypeScript types after a migration changes |
 | `npm run lint` | Checks the code with ESLint |
+| `docker compose up -d` | Starts the local store |
+| `docker compose stop` | Stops the local store and keeps its data |
+| `docker compose down -v` | Deletes the local store and its database |
 
 ## Roadmap
 
 - [x] Database, data isolation, login and onboarding
+- [x] WooCommerce plugin settings page and local test store
 - [ ] WooCommerce plugin: cart capture, signed webhooks and cart restore links
 - [ ] Scheduled recovery emails that stop on purchase
 - [ ] AI-written messages with discount limits and a fallback template

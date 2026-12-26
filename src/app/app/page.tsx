@@ -13,7 +13,7 @@ async function StoreList() {
         <ul className="flex flex-col gap-4">
             {stores.map((store) => (
                 <li key={store.id}>
-                    <p className="font-medium">{store.name}</p>
+                    <p className="font-medium">{store.name} | {store.id}</p>
                     <p className="text-sm text-muted-foreground">{store.site_url}</p>
                 </li>
             ))}
