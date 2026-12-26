@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "carts": {
                   Row: {
-                    "abandoned_at": string | null,"consent": boolean,"created_at": string,"email": string | null,"external_cart_id": string,"id": string,"items": NonNullable<Json>,"recovered_order_id": string | null,"recovered_total": number | null,"status": string,"store_id": string,"total": number,"utm": Json | null
+                    "abandoned_at": string | null,"consent": boolean,"created_at": string,"email": string | null,"external_cart_id": string,"id": string,"items": NonNullable<Json>,"last_activity_at": string,"order_id": string | null,"order_total": number | null,"status": string,"store_id": string,"total": number,"updated_at": string,"utm": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id": string,"id"?: string,"items"?: NonNullable<Json>,"recovered_order_id"?: string | null,"recovered_total"?: number | null,"status"?: string,"store_id": string,"total"?: number,"utm"?: Json | null
+                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id": string,"id"?: string,"items"?: NonNullable<Json>,"last_activity_at"?: string,"order_id"?: string | null,"order_total"?: number | null,"status"?: string,"store_id": string,"total"?: number,"updated_at"?: string,"utm"?: Json | null
                   }
                   Update: {
-                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id"?: string,"id"?: string,"items"?: NonNullable<Json>,"recovered_order_id"?: string | null,"recovered_total"?: number | null,"status"?: string,"store_id"?: string,"total"?: number,"utm"?: Json | null
+                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id"?: string,"id"?: string,"items"?: NonNullable<Json>,"last_activity_at"?: string,"order_id"?: string | null,"order_total"?: number | null,"status"?: string,"store_id"?: string,"total"?: number,"updated_at"?: string,"utm"?: Json | null
                   }
                   Relationships: [
                     {
@@ -83,6 +83,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"webhook_events": {
+                  Row: {
+                    "event_id": string,"received_at": string,"store_id": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"received_at"?: string,"store_id": string,"type": string
+                  }
+                  Update: {
+                    "event_id"?: string,"received_at"?: string,"store_id"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "webhook_events_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"workspace_members": {
                   Row: {
                     "created_at": string,"role": string,"user_id": string,"workspace_id": string
@@ -123,7 +143,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_store":
+            "claim_event":
+{ Args: { "p_event_id": string,"p_store": string,"p_type": string }; Returns: boolean
+                           },
+"create_store":
 { Args: { "store_name": string,"url": string,"ws": string }; Returns: string
                            },
 "create_workspace":
@@ -131,6 +154,12 @@ isOneToOne: false
                            },
 "is_member":
 { Args: { "ws": string }; Returns: boolean
+                           },
+"record_cart":
+{ Args: { "p_cart_id": string,"p_consent": boolean,"p_email"?: string,"p_event_id": string,"p_items": Json,"p_occurred_at": string,"p_store": string,"p_total": number,"p_utm"?: Json }; Returns: string
+                           },
+"record_order":
+{ Args: { "p_cart_id": string,"p_event_id": string,"p_order_id": string,"p_store": string,"p_total": number }; Returns: string
                            }
           }
           Enums: {
