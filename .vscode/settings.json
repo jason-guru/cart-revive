@@ -9,5 +9,9 @@
     "sodium", "SPL", "sqlite3", "standard", "superglobals", "sysvmsg", "sysvsem",
     "sysvshm", "tidy", "tokenizer", "uri", "xml", "xmlreader", "xmlrpc",
     "xmlwriter", "xsl", "Zend OPcache", "zip", "zlib", "wordpress"
-  ]
+  ],
+  "intelephense.environment.includePaths": [
+    "/Users/jason/.composer/vendor/php-stubs/woocommerce-stubs"
+  ],
+  "intelephense.files.maxSize": 6000000
 }
