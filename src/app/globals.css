@@ -4,12 +4,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --color-blush: #ffb9cc;
+  --color-blush-deep: #f79ab4;
+  --color-wine: #3d0b20;
+  --color-tomato: #cf2a15;
+  --color-tomato-deep: #a51d0c;
+  --color-paper: #fffafa;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-display: var(--font-gabarito), var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
