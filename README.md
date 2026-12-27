@@ -4,14 +4,17 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 
 **Live app:** https://cart-revive-navy.vercel.app/login
 
-> **Status: in development.** Accounts, workspaces, stores and data isolation work today, and the WooCommerce plugin can be installed and configured. It doesn't send carts yet. Cart capture, emails and AI messages are next; see the [roadmap](#roadmap).
+> **Status: in development.** Accounts, stores, cart capture, order tracking and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. Recovery emails and AI messages are next; see the [roadmap](#roadmap).
 
 ## What works today
 
 - Sign-up and login with Supabase Auth
 - Onboarding that creates a workspace and a store, and shows the store's plugin key once
 - A dashboard that lists the user's stores and their IDs
-- A WooCommerce plugin with a settings page for the CartRevive URL, store ID and secret key
+- A WooCommerce plugin that captures a cart once the shopper enters an email at checkout, and records whether they agreed to a reminder
+- Signed webhooks sent from a background queue, so a slow or offline CartRevive server doesn't hold up checkout
+- Order tracking that marks a cart `purchased`, or `recovered` if it had been abandoned first
+- Signed restore links that rebuild a cart in another browser and open checkout
 - Data isolation between customers, enforced by the database and covered by automated tests
 
 ## Stack
@@ -42,6 +45,31 @@ The [isolation test](supabase/tests/rls_isolation.test.sql) signs in as one cust
 
 The rules are in the [security migration](supabase/migrations/20261225142550_add_rls_and_functions.sql).
 
+## Webhook security
+
+The plugin sends each cart change and order to `POST /api/webhooks/woocommerce`. Three headers identify and sign the request:
+
+| Header | Value |
+| --- | --- |
+| `X-CartRevive-Store` | The store ID |
+| `X-CartRevive-Timestamp` | The time of sending, in Unix seconds |
+| `X-CartRevive-Signature` | HMAC-SHA256 of `<timestamp>.<body>`, using the store's secret |
+
+The route rejects unsigned, altered and old requests before it writes anything. One database function then checks the event ID and saves the cart, so a repeated event is ignored and a crash can't lose one halfway.
+
+| Attack or failure | Result |
+| --- | --- |
+| No signature | 400 |
+| Body changed after signing | 401 `invalid signature` |
+| Request more than 5 minutes old | 401 `stale request` |
+| Unknown store, or another store's secret | 401 `invalid signature` |
+| Same event sent twice | 200 `ok`, then 200 `duplicate` |
+| Forged restore link | The cart isn't restored |
+| CartRevive is down | The plugin logs it and tries again after 2, 4, 8 and 16 minutes |
+| Logged-in user calls the ingest functions directly | Permission denied |
+
+The [signature tests](src/lib/webhooks/signature.test.ts) and [ingest tests](supabase/tests/webhook_ingest_test.sql) cover the signing and database rules. To try the attacks yourself, see [Test the webhook](#test-the-webhook).
+
 ## Data model
 
 ```
@@ -63,11 +91,12 @@ You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides
    supabase start
    ```
 
-2. Create `.env.local` with the API URL and publishable key that `supabase status` shows:
+2. Create `.env.local` with the API URL, publishable key and secret key that `supabase status` shows:
 
    ```
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+   SUPABASE_SECRET_KEY=<secret key>
    ```
 
 3. Start the app:
@@ -91,12 +120,14 @@ You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides
    docker compose run --rm cli wp plugin activate woocommerce cartrevive
    ```
 
-2. Add a product and turn on Cash on delivery for test orders. The first command may print nothing.
+2. Add a product, turn on Cash on delivery for test orders, open the shop to guests and turn on readable URLs such as `/shop`. The first command may print nothing.
 
    ```bash
    docker compose run --rm cli wp option update woocommerce_currency USD
    docker compose run --rm cli wp wc product create --name="Blue Mug" --regular_price=18 --user=admin
    docker compose run --rm cli wp wc payment_gateway update cod --enabled=true --user=admin
+   docker compose run --rm cli wp option update woocommerce_coming_soon no
+   docker compose run --rm cli wp rewrite structure '/%postname%/'
    ```
 
 3. In the CartRevive app, create a store with the URL `http://localhost:8888`. Copy its secret key when it's shown, and its store ID from the dashboard.
@@ -110,11 +141,44 @@ You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides
 
 The CartRevive URL isn't `localhost:4000` because WordPress runs inside Docker, where `localhost` is the container itself. These steps were tested with Docker Desktop, which provides the `host.docker.internal` name.
 
+### Send a cart
+
+1. At least a minute after activating WooCommerce, finish its queue's one-time setup. Until this has run, step 3 fails with `The group "cartrevive" does not exist`.
+
+   ```bash
+   docker compose run --rm cli wp action-scheduler run --hooks=action_scheduler/migration_hook
+   ```
+
+2. In a private window, add a product at http://localhost:8888/shop, go to checkout, enter an email and tick the reminder box.
+3. Run the queue. In Docker, WordPress can't start it by itself.
+
+   ```bash
+   docker compose run --rm cli wp action-scheduler run --group=cartrevive
+   ```
+
+The cart appears in the `carts` table in Supabase Studio, at http://localhost:54323.
+
+### Test the webhook
+
+With the app running, set the store ID and secret key, then send a signed test event:
+
+```bash
+export STORE_ID=<store ID> WEBHOOK_SECRET=<secret key>
+node scripts/send-test-webhook.mjs
+```
+
+Add `--tamper`, `--stale` or `--repeat` to try those attacks. To make a restore link for a cart, pass its `external_cart_id`:
+
+```bash
+node scripts/restore-link.mjs <external_cart_id>
+```
+
 ### Useful commands
 
 | Command | What it does |
 | --- | --- |
-| `supabase test db` | Runs the data isolation tests |
+| `npm test` | Runs the webhook signature tests |
+| `supabase test db` | Runs the data isolation and webhook ingest tests |
 | `supabase db reset` | Rebuilds the local database from the migrations and deletes its data |
 | `supabase gen types typescript --local > src/lib/database.types.ts` | Updates the TypeScript types after a migration changes |
 | `npm run lint` | Checks the code with ESLint |
@@ -126,7 +190,7 @@ The CartRevive URL isn't `localhost:4000` because WordPress runs inside Docker, 
 
 - [x] Database, data isolation, login and onboarding
 - [x] WooCommerce plugin settings page and local test store
-- [ ] WooCommerce plugin: cart capture, signed webhooks and cart restore links
+- [x] WooCommerce plugin: cart capture, signed webhooks and cart restore links
 - [ ] Scheduled recovery emails that stop on purchase
 - [ ] AI-written messages with discount limits and a fallback template
 - [ ] Dashboard with recovered revenue and live updates
