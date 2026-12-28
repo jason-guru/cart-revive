@@ -4,7 +4,7 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 
 **Live app:** https://cart-revive-navy.vercel.app/login
 
-> **Status: in development.** Accounts, stores, cart capture, recovery emails, unsubscribe and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. Scheduling the emails in production and AI-written messages are next; see the [roadmap](#roadmap).
+> **Status: in development.** Accounts, stores, cart capture, recovery emails, unsubscribe and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. AI-written messages are next; see the [roadmap](#roadmap).
 
 ## What works today
 
@@ -83,12 +83,12 @@ workspaces               a customer account
 
 ## Recovery emails
 
-A worker finds carts that have gone quiet and emails each shopper one reminder. It is a protected route, `POST /api/recovery/run`, and each call does one round of work.
+A worker finds carts that have gone quiet and emails each shopper one reminder. It is a protected route, `POST /api/recovery/run`, and each call does one round of work. In production, Supabase `pg_cron` calls it every 5 minutes.
 
 A cart counts as abandoned after 60 minutes without activity, and only if it has an email address, the shopper ticked the reminder box and it holds at least one item. `ABANDON_AFTER_MINUTES` changes the wait.
 
 ```text
-  run-worker.mjs (now)          Supabase pg_cron (Day 7)
+  run-worker.mjs (local)        Supabase pg_cron (production)
           │                                │
           └───────────────┬────────────────┘
                           │  POST /api/recovery/run
@@ -290,7 +290,7 @@ It prints a summary such as `200 { queued: 1, sent: 1, failed: 0, retrying: 0 }`
 - [x] Database, data isolation, login and onboarding
 - [x] WooCommerce plugin settings page and local test store
 - [x] WooCommerce plugin: cart capture, signed webhooks and cart restore links
-- [ ] Scheduled recovery emails that stop on purchase
+- [x] Scheduled recovery emails that stop on purchase
 - [ ] AI-written messages with discount limits and a fallback template
 - [ ] Dashboard with recovered revenue and live updates
 - [ ] Demo store and case study
