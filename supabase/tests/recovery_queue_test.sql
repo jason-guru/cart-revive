@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(15);
 
 delete from public.carts;
 insert into public.workspaces (id, name)
@@ -71,6 +71,29 @@ select ok(
 select is(
   (select reason from public.email_suppressions where email = 'a@shop.test'),
   'unsubscribed', 'the address is suppressed for this store');
+
+do $$ begin
+  perform public.record_cart('22222222-2222-2222-2222-222222222222', 'evt-2001', now() - interval '3 hours', 'held-early', '[{"name": "Blue Mug", "quantity": 1, "price": 18}]', 18, true, 'e@shop.test');
+  perform public.record_cart('22222222-2222-2222-2222-222222222222', 'evt-2002', now() - interval '2 hours', 'held-early', '[]', 0, true, 'e@shop.test');
+  perform public.record_cart('22222222-2222-2222-2222-222222222222', 'evt-2003', now() - interval '3 hours', 'held-late', '[{"name": "Blue Mug", "quantity": 1, "price": 18}]', 18, true, 'f@shop.test');
+  perform public.mark_abandoned(60);
+  perform public.record_cart('22222222-2222-2222-2222-222222222222', 'evt-2004', now() - interval '2 hours', 'held-late', '[]', 0, true, 'f@shop.test');
+  perform public.mark_abandoned(60);
+end $$;
+select is_empty(
+  $$select 1 from public.recovery_messages m join public.carts c on c.id = m.cart_id where c.external_cart_id = 'held-early'$$,
+  'a cart emptied by an unpaid order gets no reminder');
+select is_empty(
+  $$select 1 from public.claim_reminders(10) where external_cart_id = 'held-late'$$,
+  'a reminder queued before the cart was emptied is not claimed');
+
+do $$ begin
+  perform public.record_order('22222222-2222-2222-2222-222222222222', 'evt-2005', 'held-late', '2002', 18);
+end $$;
+select is(
+  (select c.status || ' ' || m.status from public.recovery_messages m join public.carts c on c.id = m.cart_id
+    where c.external_cart_id = 'held-late'),
+  'recovered cancelled', 'paying later still counts as a recovery and cancels the reminder');
 
 set local role authenticated;
 select throws_ok('select * from public.recovery_messages', '42501', null, 'logged-in users cannot read reminders');
