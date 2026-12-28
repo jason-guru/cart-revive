@@ -25,6 +25,8 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 - **Database and auth:** Supabase (Postgres 17, Row Level Security)
 - **Hosting:** Vercel
 
+The main design choices, and the reasons for them, are in [DECISIONS.md](DECISIONS.md).
+
 ## Data isolation
 
 Many stores share one database, so each customer must only ever reach their own data. Postgres enforces this itself, so a missing filter in the app code can't expose another customer's data.

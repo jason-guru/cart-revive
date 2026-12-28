@@ -1,8 +1,8 @@
 import { Check } from "lucide-react";
 import { CtaLink } from "./cta-link";
 
-const ready = ["Accounts and login", "Workspaces and stores", "A private plugin key for each store", "Separate data for every customer"];
-const next = ["WooCommerce plugin", "Scheduled recovery emails", "AI-written messages", "Recovered revenue dashboard"];
+const ready = ["Accounts and login", "Workspaces and stores", "A private plugin key for each store", "Separate data for every customer", "WooCommerce plugin", "Scheduled recovery emails"];
+const next = ["AI-written messages", "Recovered revenue dashboard"];
 
 export function Progress() {
   return (
