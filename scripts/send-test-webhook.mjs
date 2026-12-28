@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 
-const { STORE_ID, WEBHOOK_SECRET, API_URL = 'http://localhost:4000' } = process.env;
+const { STORE_ID, WEBHOOK_SECRET, API_URL = 'http://localhost:4000', TEST_TO_EMAIL } = process.env;
 const flags = new Set(process.argv.slice(2));
 
 const event = {
@@ -9,7 +9,7 @@ const event = {
   occurred_at_ms: Date.now(),
   cart: {
     id: randomBytes(16).toString('hex'),
-    email: 'shopper@example.com',
+    email: TEST_TO_EMAIL,
     consent: true,
     items: [{ product_id: 1, variation_id: 0, name: 'Blue Mug', quantity: 2, price: 18, image: null }],
     total: 36,

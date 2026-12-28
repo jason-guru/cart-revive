@@ -43,6 +43,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"email_suppressions": {
+                  Row: {
+                    "created_at": string,"email": string,"reason": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"reason": string,"store_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"reason"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_suppressions_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recovery_messages": {
+                  Row: {
+                    "attempts": number,"cart_id": string,"claimed_at": string | null,"created_at": string,"error": string | null,"id": string,"provider_message_id": string | null,"send_after": string,"sent_at": string | null,"status": string,"step": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"cart_id": string,"claimed_at"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_message_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: string,"step"?: number
+                  }
+                  Update: {
+                    "attempts"?: number,"cart_id"?: string,"claimed_at"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_message_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: string,"step"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recovery_messages_cart_id_fkey"
+      columns: ["cart_id"]
+isOneToOne: false
+      referencedRelation: "carts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"store_secrets": {
                   Row: {
                     "created_at": string,"store_id": string,"webhook_secret": string
@@ -146,6 +186,11 @@ isOneToOne: false
             "claim_event":
 { Args: { "p_event_id": string,"p_store": string,"p_type": string }; Returns: boolean
                            },
+"claim_reminders":
+{ Args: { "p_limit": number }; Returns: {
+              "currency": string,"email": string,"external_cart_id": string,"items": Json,"message_id": string,"site_url": string,"store_name": string,"total": number,"webhook_secret": string
+            }[]
+                           },
 "create_store":
 { Args: { "store_name": string,"url": string,"ws": string }; Returns: string
                            },
@@ -155,11 +200,26 @@ isOneToOne: false
 "is_member":
 { Args: { "ws": string }; Returns: boolean
                            },
+"mark_abandoned":
+{ Args: { "p_quiet_minutes": number }; Returns: number
+                           },
+"mark_reminder_failed":
+{ Args: { "p_error": string,"p_message": string }; Returns: undefined
+                           },
+"mark_reminder_sent":
+{ Args: { "p_message": string,"p_provider_id"?: string }; Returns: undefined
+                           },
 "record_cart":
 { Args: { "p_cart_id": string,"p_consent": boolean,"p_email"?: string,"p_event_id": string,"p_items": Json,"p_occurred_at": string,"p_store": string,"p_total": number,"p_utm"?: Json }; Returns: string
                            },
 "record_order":
 { Args: { "p_cart_id": string,"p_event_id": string,"p_order_id": string,"p_store": string,"p_total": number }; Returns: string
+                           },
+"retry_reminder":
+{ Args: { "p_error": string,"p_message": string }; Returns: string
+                           },
+"unsubscribe":
+{ Args: { "p_message": string }; Returns: boolean
                            }
           }
           Enums: {
