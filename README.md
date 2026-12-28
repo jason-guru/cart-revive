@@ -4,7 +4,7 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 
 **Live app:** https://cart-revive-navy.vercel.app/login
 
-> **Status: in development.** Accounts, stores, cart capture, order tracking and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. Recovery emails and AI messages are next; see the [roadmap](#roadmap).
+> **Status: in development.** Accounts, stores, cart capture, recovery emails, unsubscribe and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. Scheduling the emails in production and AI-written messages are next; see the [roadmap](#roadmap).
 
 ## What works today
 
@@ -15,6 +15,7 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 - Signed webhooks sent from a background queue, so a slow or offline CartRevive server doesn't hold up checkout
 - Order tracking that marks a cart `purchased`, or `recovered` if it had been abandoned first
 - Signed restore links that rebuild a cart in another browser and open checkout
+- One reminder email per abandoned cart, which stops if the shopper buys or unsubscribes first
 - Data isolation between customers, enforced by the database and covered by automated tests
 
 ## Stack
@@ -80,9 +81,11 @@ workspaces               a customer account
     └── carts            each shop's shopping carts
 ```
 
-## How recovery works
+## Recovery emails
 
 A worker finds carts that have gone quiet and emails each shopper one reminder. It is a protected route, `POST /api/recovery/run`, and each call does one round of work.
+
+A cart counts as abandoned after 60 minutes without activity, and only if it has an email address, the shopper ticked the reminder box and it holds at least one item. `ABANDON_AFTER_MINUTES` changes the wait.
 
 ```text
   run-worker.mjs (now)          Supabase pg_cron (Day 7)
@@ -132,7 +135,25 @@ Each reminder moves through these statuses:
           └── shopper unsubscribed ──► skipped
 ```
 
-Only a clear rejection from Mailgun (429 or 5xx) is retried. After any other error the email may already be out, so the reminder is marked failed instead of risking a second email.
+### What stops a reminder
+
+| Situation | What stops it | Reminder ends as |
+| --- | --- | --- |
+| No email, no consent or an empty cart | The cart is never marked abandoned | Never created |
+| Bought before going quiet | The cart is `purchased`, so it is never marked abandoned | Never created |
+| Bought after the reminder was queued | A database trigger | `cancelled` |
+| Shopper came back to the store | The worker only takes carts that are still abandoned | Waits in `queued` |
+| Address unsubscribed from this store | The worker checks the unsubscribe list first | `skipped` |
+| Already has a reminder | A unique rule on cart and step | Never created again |
+| Worker crashed while sending | Stuck in `sending` for 10 minutes | `failed` |
+| Mailgun answered 429 or 5xx | Tried up to 3 times, 15 minutes apart | `queued` again, then `failed` |
+
+### Why a reminder is sent at most once
+
+- **Two runs can't pick the same reminder.** The worker claims rows with `for update skip locked`, so each run takes rows the other hasn't.
+- **Unclear results aren't retried.** Only a rejection from Mailgun (429 or 5xx) is tried again. After any other error the email may already be out, so the reminder is marked `failed` instead of risking a second email.
+
+The rules are in the [queue migration](supabase/migrations/20261228082635_recovery_queue.sql) and covered by the [queue test](supabase/tests/recovery_queue_test.sql).
 
 ## Run it locally
 
@@ -214,10 +235,10 @@ The cart appears in the `carts` table in Supabase Studio, at http://localhost:54
 
 ### Test the webhook
 
-With the app running, set the store ID and secret key, then send a signed test event:
+With the app running, set the store ID, secret key and a shopper email, then send a signed test event:
 
 ```bash
-export STORE_ID=<store ID> WEBHOOK_SECRET=<secret key>
+export STORE_ID=<store ID> WEBHOOK_SECRET=<secret key> TEST_TO_EMAIL=<shopper email>
 node scripts/send-test-webhook.mjs
 ```
 
@@ -227,12 +248,36 @@ Add `--tamper`, `--stale` or `--repeat` to try those attacks. To make a restore 
 node scripts/restore-link.mjs <external_cart_id>
 ```
 
+### Run the recovery worker
+
+1. Add these to `.env.local`. Make each secret with `openssl rand -hex 32`. In test mode, Mailgun accepts the emails without delivering them.
+
+   ```
+   MAILGUN_API_KEY=<Mailgun API key>
+   MAILGUN_DOMAIN=<Mailgun domain>
+   MAILGUN_API_URL=https://api.mailgun.net
+   EMAIL_FROM=reminders@<Mailgun domain>
+   EMAIL_TEST_MODE=true
+   CRON_SECRET=<first secret>
+   UNSUBSCRIBE_SECRET=<second secret>
+   APP_URL=http://localhost:4000
+   ABANDON_AFTER_MINUTES=1
+   ```
+
+2. Restart the app and [send a cart](#send-a-cart). Wait a minute, then run the worker:
+
+   ```bash
+   node --env-file=.env.local scripts/run-worker.mjs
+   ```
+
+It prints a summary such as `200 { queued: 1, sent: 1, failed: 0, retrying: 0 }`. Running it again sends nothing new.
+
 ### Useful commands
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the webhook signature tests |
-| `supabase test db` | Runs the data isolation and webhook ingest tests |
+| `npm test` | Runs the webhook signature, email template, unsubscribe link and worker access tests |
+| `supabase test db` | Runs the data isolation, webhook ingest and reminder queue tests |
 | `supabase db reset` | Rebuilds the local database from the migrations and deletes its data |
 | `supabase gen types typescript --local > src/lib/database.types.ts` | Updates the TypeScript types after a migration changes |
 | `npm run lint` | Checks the code with ESLint |
