@@ -3,6 +3,8 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 const { STORE_ID, WEBHOOK_SECRET, API_URL = 'http://localhost:4000', TEST_TO_EMAIL } = process.env;
 const flags = new Set(process.argv.slice(2));
 
+console.log(TEST_TO_EMAIL);
+
 const event = {
   id: randomUUID(),
   type: 'cart.updated',
