@@ -80,6 +80,60 @@ workspaces               a customer account
     └── carts            each shop's shopping carts
 ```
 
+## How recovery works
+
+A worker finds carts that have gone quiet and emails each shopper one reminder. It is a protected route, `POST /api/recovery/run`, and each call does one round of work.
+
+```text
+  run-worker.mjs (now)          Supabase pg_cron (Day 7)
+          │                                │
+          └───────────────┬────────────────┘
+                          │  POST /api/recovery/run
+                          │  Authorization: Bearer <CRON_SECRET>
+                          ▼
+                ┌───────────────────┐   wrong or missing
+                │     route.ts      │──────────────────────► 401, stop
+                │  (worker-auth.ts) │
+                └─────────┬─────────┘
+                          │ secret is correct
+                          ▼
+   ┌────────────────── run.ts ──────────────────┐
+   │                                            │        ┌────────────┐
+   │  1. Mark quiet carts, queue reminders ─────┼───────►│            │
+   │                                            │        │  Postgres  │
+   │  2. Claim up to 50 reminders ◄─────────────┼───────►│            │
+   │                                            │        │ (all calls │
+   │  3. For each reminder, one at a time:      │        │  go via    │
+   │       build it   (reminder-email.ts)       │        │  queue.ts) │
+   │       send it    (send.ts) ────────────────┼──┐     │            │
+   │       save the result ─────────────────────┼──┼────►│            │
+   │                                            │  │     └────────────┘
+   └──────────────────────┬─────────────────────┘  │
+                          │                        │     ┌────────────┐
+                          │                        └────►│  Mailgun   │──► shopper
+                          ▼                              └────────────┘
+      { queued: 1, sent: 1, failed: 0, retrying: 0 }
+```
+
+Each reminder moves through these statuses:
+
+```text
+                  claimed               Mailgun accepted
+     ┌────────┐             ┌─────────┐                  ┌──────┐
+     │ queued │────────────►│ sending │─────────────────►│ sent │
+     └────────┘             └─────────┘                  └──────┘
+       ▲  │                   │     │
+       │  │                   │     │  any other error,
+       │  │    429 or 5xx,    │     │  or 3rd try failed   ┌────────┐
+       └──┼───────────────────┘     └─────────────────────►│ failed │
+          │   retry in 15 min                              └────────┘
+          │
+          ├── shopper bought ────────► cancelled
+          └── shopper unsubscribed ──► skipped
+```
+
+Only a clear rejection from Mailgun (429 or 5xx) is retried. After any other error the email may already be out, so the reminder is marked failed instead of risking a second email.
+
 ## Run it locally
 
 You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
