@@ -1,10 +1,10 @@
 # CartRevive
 
-AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive will send a recovery email written by AI from their actual cart, stop as soon as they buy, and show the store owner how much revenue was recovered.
+AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive emails them a reminder about their actual cart, with words written by AI in the store's voice, and stops as soon as they buy. Next, it will show the store owner how much revenue was recovered.
 
 **Live app:** https://cart-revive-navy.vercel.app/login
 
-> **Status: in development.** Accounts, stores, cart capture, recovery emails, unsubscribe and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. AI-written messages are next; see the [roadmap](#roadmap).
+> **Status: in development.** Accounts, stores, cart capture, AI-written recovery emails, unsubscribe and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. A recovered revenue dashboard is next; see the [roadmap](#roadmap).
 
 ## What works today
 
@@ -16,6 +16,8 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 - Order tracking that marks a cart `purchased`, or `recovered` if it had been abandoned first
 - Signed restore links that rebuild a cart in another browser and open checkout
 - One reminder email per abandoned cart, which stops if the shopper buys or unsubscribes first
+- Reminder words written by Claude in the store's brand voice, checked by code, with a template as the fallback
+- A page where store owners set the brand voice, preview it and turn AI words on or off
 - Data isolation between customers, enforced by the database and covered by automated tests
 
 ## Stack
@@ -23,6 +25,8 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 - **App:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS
 - **Plugin:** PHP 8.1+, WordPress, WooCommerce
 - **Database and auth:** Supabase (Postgres 17, Row Level Security)
+- **AI:** Claude Haiku 5.5, through the Anthropic TypeScript SDK
+- **Email:** Mailgun
 - **Hosting:** Vercel
 
 The main design choices, and the reasons for them, are in [DECISIONS.md](DECISIONS.md).
@@ -106,10 +110,11 @@ A cart counts as abandoned after 60 minutes without activity, and only if it has
    │                                            │        ┌────────────┐
    │  1. Mark quiet carts, queue reminders ─────┼───────►│            │
    │                                            │        │  Postgres  │
-   │  2. Claim up to 50 reminders ◄─────────────┼───────►│            │
+   │  2. Claim up to 5 reminders ◄──────────────┼───────►│            │
    │                                            │        │ (all calls │
    │  3. For each reminder, one at a time:      │        │  go via    │
-   │       build it   (reminder-email.ts)       │        │  queue.ts) │
+   │       pick words (reminder-words.ts)       │        │  queue.ts) │
+   │       build it   (reminder-email.ts)       │        │            │
    │       send it    (send.ts) ────────────────┼──┐     │            │
    │       save the result ─────────────────────┼──┼────►│            │
    │                                            │  │     └────────────┘
@@ -156,6 +161,35 @@ Each reminder moves through these statuses:
 - **Unclear results aren't retried.** Only a rejection from Mailgun (429 or 5xx) is tried again. After any other error the email may already be out, so the reminder is marked `failed` instead of risking a second email.
 
 The rules are in the [queue migration](supabase/migrations/20261228082635_recovery_queue.sql) and covered by the [queue test](supabase/tests/recovery_queue_test.sql).
+
+## AI-written words
+
+Claude writes three short pieces of each reminder: the subject, an opening line and a closing line. Code adds everything else, including the item list, the total, the cart button and the unsubscribe link, so a bad reply can't break a link or misquote a price.
+
+The worker picks the words just before it sends:
+
+```text
+Words already saved for this reminder?
+  ├─ yes ─► reuse them
+  │ no
+  ▼
+AI words turned on for this store?
+  ├─ no ──► use the template
+  │ yes
+  ▼
+Ask Claude, then check the reply
+  ├─ passes ─► save the words and use them
+  └─ fails ──► save "template" and use the template
+```
+
+- **AI problems don't hold a reminder back.** A timeout, an API error, a refusal or a reply that breaks a rule means the template is used instead.
+- **Retries reuse the saved words.** They are saved before the email is sent, so a retry doesn't pay for a second reply or change the wording.
+- **Code checks every reply.** It rejects links, email addresses, prices, offers, pressure, stock promises, HTML, emoji, and text that is empty or too long.
+- **Store text is treated as data.** Product names and the brand voice can't close the tags around them in the prompt, and the checks still apply if one contains instructions.
+
+An eval sends 8 sample carts to Claude, two of which try to break the rules through the brand voice or a product name. In the latest three runs, all 24 replies passed the checks, at about $0.0001 per email. The checks can't judge tone or accuracy, so the eval prints every reply to read.
+
+The prompt is in [reminder-copy.ts](src/lib/ai/reminder-copy.ts) and the rules are in [copy-checks.ts](src/lib/ai/copy-checks.ts).
 
 ## Run it locally
 
@@ -252,7 +286,7 @@ node scripts/restore-link.mjs <external_cart_id>
 
 ### Run the recovery worker
 
-1. Add these to `.env.local`. Make each secret with `openssl rand -hex 32`. In test mode, Mailgun accepts the emails without delivering them.
+1. Add these to `.env.local`. Make each secret with `openssl rand -hex 32`. In test mode, Mailgun accepts the emails without delivering them. The Anthropic key comes from the [Claude Console](https://platform.claude.com). Without it, reminders use the template.
 
    ```
    MAILGUN_API_KEY=<Mailgun API key>
@@ -264,6 +298,7 @@ node scripts/restore-link.mjs <external_cart_id>
    UNSUBSCRIBE_SECRET=<second secret>
    APP_URL=http://localhost:4000
    ABANDON_AFTER_MINUTES=1
+   ANTHROPIC_API_KEY=<Anthropic API key>
    ```
 
 2. Restart the app and [send a cart](#send-a-cart). Wait a minute, then run the worker:
@@ -272,14 +307,22 @@ node scripts/restore-link.mjs <external_cart_id>
    node --env-file=.env.local scripts/run-worker.mjs
    ```
 
-It prints a summary such as `200 { queued: 1, sent: 1, failed: 0, retrying: 0 }`. Running it again sends nothing new.
+It prints a summary such as `200 { queued: 1, sent: 1, failed: 0, retrying: 0 }`. Running it again sends nothing new. In Supabase Studio, `copy_source` in the `recovery_messages` table shows whether the words came from `ai` or the `template`.
+
+### Run the AI eval
+
+This calls the real API with the key in `.env.local`, so it costs a fraction of a cent. `npm test` skips it.
+
+```bash
+RUN_LIVE=1 npx vitest run reminder-copy.live --reporter=verbose --silent=false
+```
 
 ### Useful commands
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the webhook signature, email template, unsubscribe link and worker access tests |
-| `supabase test db` | Runs the data isolation, webhook ingest and reminder queue tests |
+| `npm test` | Runs the webhook signature, email template, AI copy, unsubscribe link and worker access tests |
+| `supabase test db` | Runs the data isolation, webhook ingest, reminder queue and reminder copy tests |
 | `supabase db reset` | Rebuilds the local database from the migrations and deletes its data |
 | `supabase gen types typescript --local > src/lib/database.types.ts` | Updates the TypeScript types after a migration changes |
 | `npm run lint` | Checks the code with ESLint |
@@ -293,6 +336,7 @@ It prints a summary such as `200 { queued: 1, sent: 1, failed: 0, retrying: 0 }`
 - [x] WooCommerce plugin settings page and local test store
 - [x] WooCommerce plugin: cart capture, signed webhooks and cart restore links
 - [x] Scheduled recovery emails that stop on purchase
-- [ ] AI-written messages with discount limits and a fallback template
+- [x] AI-written messages with a fallback template
 - [ ] Dashboard with recovered revenue and live updates
+- [ ] Discounts within a limit set by the store
 - [ ] Demo store and case study
