@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { isAuthorizedWorker } from '@/lib/recovery/worker-auth';
 import { runRecovery, type RunSettings } from '@/lib/recovery/run';
 
-const BATCH_SIZE = 50;
+const BATCH_SIZE = 5;
 
 function runSettings(): RunSettings {
   return {

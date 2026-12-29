@@ -47,4 +47,13 @@ describe('renderReminder', () => {
     expect(text).not.toContain('- Item 6');
     expect(text).toContain('- and 2 more items');
   });
+
+  it('uses the given words and escapes them in the HTML', () => {
+    const words = { subject: 'Your mug misses you', intro: 'Still thinking <it> over?', closing: 'Come back anytime.' };
+    const { subject, text, html } = renderReminder(input, words);
+    expect(subject).toBe('Your mug misses you');
+    expect(text).toContain('Still thinking <it> over?');
+    expect(html).toContain('<p>Still thinking &lt;it&gt; over?</p>');
+    expect(html).toContain('<p>Come back anytime.</p>');
+  });
 });

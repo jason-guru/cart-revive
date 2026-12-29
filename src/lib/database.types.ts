@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"recovery_messages": {
                   Row: {
-                    "attempts": number,"cart_id": string,"claimed_at": string | null,"created_at": string,"error": string | null,"id": string,"provider_message_id": string | null,"send_after": string,"sent_at": string | null,"status": string,"step": number
+                    "attempts": number,"cart_id": string,"claimed_at": string | null,"copy_closing": string | null,"copy_intro": string | null,"copy_source": string | null,"copy_subject": string | null,"created_at": string,"error": string | null,"id": string,"provider_message_id": string | null,"send_after": string,"sent_at": string | null,"status": string,"step": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"cart_id": string,"claimed_at"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_message_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: string,"step"?: number
+                    "attempts"?: number,"cart_id": string,"claimed_at"?: string | null,"copy_closing"?: string | null,"copy_intro"?: string | null,"copy_source"?: string | null,"copy_subject"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_message_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: string,"step"?: number
                   }
                   Update: {
-                    "attempts"?: number,"cart_id"?: string,"claimed_at"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_message_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: string,"step"?: number
+                    "attempts"?: number,"cart_id"?: string,"claimed_at"?: string | null,"copy_closing"?: string | null,"copy_intro"?: string | null,"copy_source"?: string | null,"copy_subject"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_message_id"?: string | null,"send_after"?: string,"sent_at"?: string | null,"status"?: string,"step"?: number
                   }
                   Relationships: [
                     {
@@ -105,14 +105,14 @@ isOneToOne: true
                   ]
                 },"stores": {
                   Row: {
-                    "brand_voice": string | null,"created_at": string,"currency": string,"id": string,"max_discount_pct": number,"name": string,"site_url": string,"workspace_id": string
+                    "ai_copy_enabled": boolean,"brand_voice": string | null,"created_at": string,"currency": string,"id": string,"max_discount_pct": number,"name": string,"site_url": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_voice"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"max_discount_pct"?: number,"name": string,"site_url": string,"workspace_id": string
+                    "ai_copy_enabled"?: boolean,"brand_voice"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"max_discount_pct"?: number,"name": string,"site_url": string,"workspace_id": string
                   }
                   Update: {
-                    "brand_voice"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"max_discount_pct"?: number,"name"?: string,"site_url"?: string,"workspace_id"?: string
+                    "ai_copy_enabled"?: boolean,"brand_voice"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"max_discount_pct"?: number,"name"?: string,"site_url"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -215,8 +215,16 @@ isOneToOne: false
 "record_order":
 { Args: { "p_cart_id": string,"p_event_id": string,"p_order_id": string,"p_store": string,"p_total": number }; Returns: string
                            },
+"reminder_context":
+{ Args: { "p_message": string }; Returns: {
+              "ai_copy_enabled": boolean,"brand_voice": string,"copy_closing": string,"copy_intro": string,"copy_source": string,"copy_subject": string
+            }[]
+                           },
 "retry_reminder":
 { Args: { "p_error": string,"p_message": string }; Returns: string
+                           },
+"save_reminder_copy":
+{ Args: { "p_closing"?: string,"p_intro"?: string,"p_message": string,"p_source": string,"p_subject"?: string }; Returns: undefined
                            },
 "unsubscribe":
 { Args: { "p_message": string }; Returns: boolean

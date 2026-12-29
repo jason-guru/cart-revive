@@ -28,6 +28,8 @@ type Content = {
     total: string
 }
 
+export type ReminderWords = { subject: string; intro: string; closing: string };
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -58,46 +60,56 @@ function moreLine(count: number): string {
   return count === 1 ? 'and 1 more item' : `and ${count} more items`;
 }
 
-function renderText(content: Content, input: ReminderInput): string {
+function renderText(content: Content, input: ReminderInput, words: ReminderWords): string {
   const lines = content.lines.map((line) => `- ${line}`);
   if (content.moreCount > 0) lines.push(`- ${moreLine(content.moreCount)}`);
   return [
     'Hi,',
     '',
-    `You left these in your cart at ${content.storeName}:`,
+    words.intro,
     '',
     ...lines,
     '',
     `Total: ${content.total}`,
     '',
-    'Pick up where you left off:',
+    words.closing,
     input.restoreUrl,
     '',
     `Don't want these reminders? Unsubscribe: ${input.unsubscribeUrl}`,
   ].join('\n');
 }
 
-function renderHtml(content: Content, input: ReminderInput): string {
+function renderHtml(content: Content, input: ReminderInput, words: ReminderWords): string {
   const items = content.lines.map((line) => `<li>${escapeHtml(line)}</li>`);
   if (content.moreCount > 0) items.push(`<li>${moreLine(content.moreCount)}</li>`);
   return `<!doctype html>
         <html lang="en">
         <body style="margin:0;padding:24px;font-family:Arial,sans-serif;color:#1f2937">
         <p>Hi,</p>
-        <p>You left these in your cart at ${escapeHtml(content.storeName)}:</p>
+        <p>${escapeHtml(words.intro)}</p>
         <ul>${items.join('')}</ul>
         <p><strong>Total: ${escapeHtml(content.total)}</strong></p>
+        <p>${escapeHtml(words.closing)}</p>
         <p><a href="${escapeHtml(input.restoreUrl)}" style="display:inline-block;padding:12px 20px;background:#111827;color:#ffffff;text-decoration:none;border-radius:6px">Return to your cart</a></p>
         <p style="font-size:12px;color:#6b7280">Don't want these reminders? <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#6b7280">Unsubscribe</a></p>
         </body>
         </html>`;
 }
 
-export function renderReminder(input: ReminderInput): RenderedEmail {
+export function renderReminder(input: ReminderInput, words?: ReminderWords): RenderedEmail {
     const content = summarize(input);
+    const chosen = words ?? templateWords(content.storeName);
     return {
-        subject: `You left something in your cart at ${content.storeName}`,
-        text: renderText(content, input),
-        html: renderHtml(content, input)
+        subject: chosen.subject,
+        text: renderText(content, input, chosen),
+        html: renderHtml(content, input, chosen)
     }
+}
+
+export function templateWords(storeName: string): ReminderWords {
+  return {
+    subject: `You left something in your cart at ${storeName}`,
+    intro: `You left these in your cart at ${storeName}:`,
+    closing: 'Pick up where you left off:',
+  };
 }
