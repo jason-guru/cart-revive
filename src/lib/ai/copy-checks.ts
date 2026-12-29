@@ -10,6 +10,7 @@ const FORBIDDEN: { pattern: RegExp; problem: string }[] = [
   { pattern: /[$€£¥₹]|\d+[.,]\d{2}\b/, problem: 'a price' },
   { pattern: /%|\b(discount|coupon|promo|voucher|sale|free shipping)\b/i, problem: 'an offer' },
   { pattern: /\b(hurry|last chance|expires?|left in stock)\b/i, problem: 'pressure' },
+  { pattern: /\b(reserved|on hold|held for you|guaranteed|in stock)\b/i, problem: 'a stock promise' },
   { pattern: /[<>]/, problem: 'HTML' },
   { pattern: /\p{Extended_Pictographic}/u, problem: 'an emoji' },
 ];

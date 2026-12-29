@@ -30,6 +30,11 @@ describe('copyProblems', () => {
     expect(problems).toEqual(expect.arrayContaining(['closing contains an offer', 'closing contains a price']));
   });
 
+  it('rejects promises about stock', () => {
+    const problems = copyProblems({ ...good, intro: 'It remains reserved for you.' });
+    expect(problems).toEqual(['intro contains a stock promise']);
+  });
+
   it('rejects pressure, HTML and emoji', () => {
     const problems = copyProblems({ ...good, subject: '<b>Hurry</b> 🛒' });
     expect(problems).toEqual(
