@@ -1,6 +1,7 @@
 import 'server-only';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import type { Database } from '@/lib/database.types';
+import type { ReminderWords } from '@/lib/email/reminder';
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -41,4 +42,28 @@ export async function unsubscribe(admin: Admin, messageId: string): Promise<bool
   const { data, error } = await admin.rpc('unsubscribe', { p_message: messageId });
   if (error) throw error;
   return data;
+}
+
+export type ReminderContext = Database['public']['Functions']['reminder_context']['Returns'][number];
+
+export async function reminderContext(admin: Admin, messageId: string): Promise<ReminderContext> {
+  const { data, error } = await admin.rpc('reminder_context', { p_message: messageId }).single();
+  if (error) throw error;
+  return data;
+}
+
+export async function saveCopy(
+  admin: Admin,
+  messageId: string,
+  source: 'ai' | 'template',
+  words: ReminderWords | undefined,
+): Promise<void> {
+  const { error } = await admin.rpc('save_reminder_copy', {
+    p_message: messageId,
+    p_source: source,
+    p_subject: words?.subject,
+    p_intro: words?.intro,
+    p_closing: words?.closing,
+  });
+  if (error) throw error;
 }

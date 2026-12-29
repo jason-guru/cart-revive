@@ -2,6 +2,7 @@ import 'server-only';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { EmailSendError, sendEmail } from '@/lib/email/send';
 import { buildReminderEmail, type LinkSettings } from './reminder-email';
+import { wordsFor } from './reminder-words';
 import { claimReminders, markAbandoned, markFailed, markSent, retryLater, type ClaimedReminder } from './queue';
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -28,7 +29,8 @@ async function recordFailure(admin: Admin, messageId: string, error: unknown): P
 
 async function deliver(admin: Admin, reminder: ClaimedReminder, links: LinkSettings): Promise<Outcome> {
   try {
-    const providerMessageId = await sendEmail(buildReminderEmail(reminder, links));
+    const words = await wordsFor(admin, reminder);
+    const providerMessageId = await sendEmail(buildReminderEmail(reminder, links, words));
     await markSent(admin, reminder.message_id, providerMessageId);
     return 'sent';
   } catch (error) {
