@@ -21,3 +21,14 @@ The main design choices in CartRevive, and why each one was made.
 - **Unsubscribe links never contain the shopper's email address.** They carry the reminder's ID and a signature. Opening the link only shows a button, because mail security scanners open every link in an email.
 - **Supabase `pg_cron` calls the worker every 5 minutes.** Vercel's Hobby plan runs cron jobs at most once a day ([Vercel docs](https://vercel.com/docs/cron-jobs/usage-and-pricing)).
 - **Mailgun sits behind one function, `sendEmail`.** Moving to another provider changes one file.
+
+## AI-written words
+
+- **Claude writes only the subject, an opening line and a closing line.** Links, prices and the item list stay in code, so a bad reply can't break the restore link or misquote a price.
+- **AI problems never hold a reminder back.** A timeout, an API error, a refusal or a reply that breaks a rule means the template words are used instead.
+- **The words are saved before the email is sent.** A retry reuses them, so the wording doesn't change and Claude isn't paid for twice.
+- **Code checks every reply.** A prompt can ask Claude to follow the rules but can't guarantee it, so a reply with a link, price, offer, pressure or stock promise is rejected.
+- **A rejected reply isn't corrected or retried.** The template is already a safe answer, and a second call would add cost and delay.
+- **Store text is treated as data.** Product names and the brand voice could contain instructions, so they go inside tags they can't close, and every reply is still checked.
+- **The model is Claude Haiku 5.5 at low effort.** Three short lines don't need a larger model. It passed the 8-cart eval at about $0.0001 per email.
+- **The worker sends up to 5 reminders per run.** Each one may wait for Claude, so a large batch could run past the time limit.

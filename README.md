@@ -338,5 +338,4 @@ RUN_LIVE=1 npx vitest run reminder-copy.live --reporter=verbose --silent=false
 - [x] Scheduled recovery emails that stop on purchase
 - [x] AI-written messages with a fallback template
 - [ ] Dashboard with recovered revenue and live updates
-- [ ] Discounts within a limit set by the store
 - [ ] Demo store and case study

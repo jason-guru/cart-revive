@@ -1,7 +1,7 @@
 const promises = [
   {
-    title: "You cap the discounts",
-    text: "Set the highest discount for each store. The AI can’t offer more than that.",
+    title: "You stay in control",
+    text: "Preview the AI’s writing with sample items, and turn it off for any store whenever you like.",
   },
   {
     title: "It sounds like your shop",
