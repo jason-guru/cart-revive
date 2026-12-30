@@ -2,7 +2,7 @@
 
 AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive emails them a reminder about their actual cart, with words written by AI in the store's voice, and stops as soon as they buy. A live dashboard shows the store owner how much revenue was recovered.
 
-**Live app:** https://cart-revive-navy.vercel.app/login
+**Live app:** https://cartrevive.space/login
 
 > **Status: in development.** Accounts, stores, cart capture, AI-written recovery emails, unsubscribe and cart restore links, and the recovered revenue dashboard work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. A demo store and case study are next; see the [roadmap](#roadmap).
 
