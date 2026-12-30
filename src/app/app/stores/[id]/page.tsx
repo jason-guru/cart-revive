@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { type Period, PERIODS, readPeriod, periodStart } from "@/lib/stats/period";
 import Link from "next/link";
 import { recentRecoveries, RecentRecovery, recoveryStats } from "@/lib/stats/recovery-stats";
+import { LiveRefresh } from './live-refresh';
 
 type StorePageProps = PageProps<'/app/stores/[id]'>;
 
@@ -80,6 +81,7 @@ async function StoreStats({ params, searchParams }: StorePageProps) {
     return (
         <>
             <h1 className="text-2xl font-semibold">{ store.name }</h1>
+            <LiveRefresh storeId={store.id}/>
             <PeriodLinks storeId={store.id} current={days}/>
             <dl className="grid grid-cols-2 gap-4">
                 <Stat label="Recovered revenue" value={money.format(stats.recovered_revenue)} note={orderCount(stats.recovered_orders)} />

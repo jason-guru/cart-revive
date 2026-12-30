@@ -9,7 +9,7 @@ The main design choices in CartRevive, and why each one was made.
 - **The duplicate check and the cart write run in one database function.** A crash between them can't lose an event.
 - **The plugin sends events from a background queue.** It uses Action Scheduler, which ships with WooCommerce, so a slow or offline CartRevive server doesn't hold up checkout.
 - **A purchase counts as a recovery only if the cart was abandoned first.** Counting every purchase would inflate the results.
-- **UTM capture waits for revenue attribution.** Until then the plugin sends `utm` as null.
+- **Ad and campaign UTM tags aren't captured.** Measuring recovery only needs the reminder's ID, so the plugin sends `utm` as null.
 
 ## Recovery emails
 
@@ -32,3 +32,13 @@ The main design choices in CartRevive, and why each one was made.
 - **Store text is treated as data.** Product names and the brand voice could contain instructions, so they go inside tags they can't close, and every reply is still checked.
 - **The model is Claude Haiku 5.5 at low effort.** Three short lines don't need a larger model. It passed the 8-cart eval at about $0.0001 per email.
 - **The worker sends up to 5 reminders per run.** Each one may wait for Claude, so a large batch could run past the time limit.
+
+## Revenue and the dashboard
+
+- **A sale counts as from a reminder only if the shopper used that reminder's link and the reminder was sent for the same cart.** The ID in `utm_content` isn't signed, so the database check makes a copied or invented ID worthless.
+- **The dashboard shows recovered revenue and revenue from reminder clicks side by side.** The difference is shoppers who came back on their own.
+- **The restore link's signature still covers only the cart.** Older reminder links keep working.
+- **The redirect to checkout keeps the UTM tags.** WooCommerce's own order attribution shows CartRevive as the source.
+- **One database function returns the stats and checks membership itself.** The reminders table stays closed to users.
+- **Live updates refresh the server-rendered page.** Realtime applies Row Level Security to each listener, and the numbers are only ever worked out in the database.
+- **The page attaches the user's login before it subscribes.** Otherwise it can subscribe as a logged-out visitor, which Supabase refuses while the page still says it is live.

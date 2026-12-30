@@ -18,8 +18,8 @@ export function Hero() {
             <CtaLink href="/app">Add your store</CtaLink>
           </div>
           <p className="mt-5 max-w-prose text-[15px] leading-relaxed">
-            In development: you can create an account, add a store and set its brand voice today. A recovered
-            revenue dashboard is coming next.
+            In development: you can create an account, add a store, set its brand voice and open its recovered
+            revenue dashboard today. A public demo store is coming next.
           </p>
         </div>
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none lg:pb-40">

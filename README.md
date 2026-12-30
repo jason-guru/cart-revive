@@ -1,16 +1,16 @@
 # CartRevive
 
-AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive emails them a reminder about their actual cart, with words written by AI in the store's voice, and stops as soon as they buy. Next, it will show the store owner how much revenue was recovered.
+AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive emails them a reminder about their actual cart, with words written by AI in the store's voice, and stops as soon as they buy. A live dashboard shows the store owner how much revenue was recovered.
 
 **Live app:** https://cart-revive-navy.vercel.app/login
 
-> **Status: in development.** Accounts, stores, cart capture, AI-written recovery emails, unsubscribe and cart restore links work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. A recovered revenue dashboard is next; see the [roadmap](#roadmap).
+> **Status: in development.** Accounts, stores, cart capture, AI-written recovery emails, unsubscribe and cart restore links, and the recovered revenue dashboard work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. A demo store and case study are next; see the [roadmap](#roadmap).
 
 ## What works today
 
 - Sign-up and login with Supabase Auth
 - Onboarding that creates a workspace and a store, and shows the store's plugin key once
-- A dashboard that lists the user's stores and their IDs
+- A page that lists the user's stores and their IDs
 - A WooCommerce plugin that captures a cart once the shopper enters an email at checkout, and records whether they agreed to a reminder
 - Signed webhooks sent from a background queue, so a slow or offline CartRevive server doesn't hold up checkout
 - Order tracking that marks a cart `purchased`, or `recovered` if it had been abandoned first
@@ -18,13 +18,15 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 - One reminder email per abandoned cart, which stops if the shopper buys or unsubscribes first
 - Reminder words written by Claude in the store's brand voice, checked by code, with a template as the fallback
 - A page where store owners set the brand voice, preview it and turn AI words on or off
+- Reminder links tagged with UTM tags, so each sale can be traced to the reminder that brought the shopper back
+- A dashboard per store with recovered revenue, revenue from reminder clicks, abandoned carts and reminders sent, which updates live
 - Data isolation between customers, enforced by the database and covered by automated tests
 
 ## Stack
 
 - **App:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS
 - **Plugin:** PHP 8.1+, WordPress, WooCommerce
-- **Database and auth:** Supabase (Postgres 17, Row Level Security)
+- **Database and auth:** Supabase (Postgres 17, Row Level Security, Realtime)
 - **AI:** Claude Haiku 5.5, through the Anthropic TypeScript SDK
 - **Email:** Mailgun
 - **Hosting:** Vercel
@@ -191,6 +193,36 @@ An eval sends 8 sample carts to Claude, two of which try to break the rules thro
 
 The prompt is in [reminder-copy.ts](src/lib/ai/reminder-copy.ts) and the rules are in [copy-checks.ts](src/lib/ai/copy-checks.ts).
 
+## Recovered revenue
+
+Each store has a dashboard at `/app/stores/<store ID>` for the last 7, 30 or 90 days. It shows two revenue numbers, because not every shopper who comes back does so through a reminder:
+
+| What the shopper did | Recovered revenue | From reminder clicks |
+| --- | --- | --- |
+| Clicked the reminder, then bought | Yes | Yes |
+| Came back on their own after abandoning | Yes | No |
+| Bought without abandoning | No | No |
+
+The reminder's ID travels from the email to the order:
+
+```text
+Reminder link, with utm_content = reminder ID
+  ▼
+Plugin keeps the ID through checkout
+  ▼
+order.placed webhook, with reminder_id
+  ▼
+Was this reminder sent for this cart?
+  ├─ yes ─► credit the order to the reminder
+  └─ no ──► count it as recovered, uncredited
+```
+
+- **A copied or made-up ID earns nothing.** The ID in the link isn't signed, so the database credits an order only if that reminder was sent for the same cart.
+- **One database function works out the numbers.** It checks that the caller belongs to the store's workspace, so users never get access to the reminders table.
+- **The page updates itself.** Supabase Realtime tells the browser when one of the store's carts changes, and the page asks the server for fresh numbers. *Reminders sent* can lag until the next cart change or reload, because sending a reminder doesn't change a cart.
+
+The rules are covered by the [attribution test](supabase/tests/revenue_attribution_test.sql) and the [stats test](supabase/tests/recovery_stats_test.sql).
+
 ## Run it locally
 
 You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
@@ -284,6 +316,12 @@ Add `--tamper`, `--stale` or `--repeat` to try those attacks. To make a restore 
 node scripts/restore-link.mjs <external_cart_id>
 ```
 
+To test revenue attribution, add the reminder's `id` from the `recovery_messages` table. The link then carries the same UTM tags as the email:
+
+```bash
+node scripts/restore-link.mjs <external_cart_id> <reminder_id>
+```
+
 ### Run the recovery worker
 
 1. Add these to `.env.local`. Make each secret with `openssl rand -hex 32`. In test mode, Mailgun accepts the emails without delivering them. The Anthropic key comes from the [Claude Console](https://platform.claude.com). Without it, reminders use the template.
@@ -321,8 +359,8 @@ RUN_LIVE=1 npx vitest run reminder-copy.live --reporter=verbose --silent=false
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the webhook signature, email template, AI copy, unsubscribe link and worker access tests |
-| `supabase test db` | Runs the data isolation, webhook ingest, reminder queue and reminder copy tests |
+| `npm test` | Runs the webhook signature, email template, AI copy, reminder link tag, dashboard period, unsubscribe link and worker access tests |
+| `supabase test db` | Runs the data isolation, webhook ingest, reminder queue, reminder copy, revenue attribution and recovery stats tests |
 | `supabase db reset` | Rebuilds the local database from the migrations and deletes its data |
 | `supabase gen types typescript --local > src/lib/database.types.ts` | Updates the TypeScript types after a migration changes |
 | `npm run lint` | Checks the code with ESLint |
@@ -337,5 +375,5 @@ RUN_LIVE=1 npx vitest run reminder-copy.live --reporter=verbose --silent=false
 - [x] WooCommerce plugin: cart capture, signed webhooks and cart restore links
 - [x] Scheduled recovery emails that stop on purchase
 - [x] AI-written messages with a fallback template
-- [ ] Dashboard with recovered revenue and live updates
+- [x] Dashboard with recovered revenue and live updates
 - [ ] Demo store and case study
