@@ -36,6 +36,7 @@ const orderPlaced = z.object({
     id: z.string().min(1).max(64),
     cart_id: cartId,
     total: z.number().nonnegative(),
+    reminder_id: z.uuid().nullish(),
   }),
 });
 

@@ -18,7 +18,7 @@ export function buildReminderEmail(reminder: ClaimedReminder, links: LinkSetting
       currency: reminder.currency,
       items: cartItems.parse(reminder.items),
       total: reminder.total,
-      restoreUrl: restoreUrl(reminder.site_url, reminder.webhook_secret, reminder.external_cart_id),
+      restoreUrl: restoreUrl(reminder.site_url, reminder.webhook_secret, reminder.external_cart_id, reminder.message_id),
       unsubscribeUrl: unsubscribe,
     },
     words,

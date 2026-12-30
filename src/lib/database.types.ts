@@ -25,17 +25,23 @@ export type Database = {
           Tables: {
             "carts": {
                   Row: {
-                    "abandoned_at": string | null,"consent": boolean,"created_at": string,"email": string | null,"external_cart_id": string,"id": string,"items": NonNullable<Json>,"last_activity_at": string,"order_id": string | null,"order_total": number | null,"status": string,"store_id": string,"total": number,"updated_at": string,"utm": Json | null
+                    "abandoned_at": string | null,"consent": boolean,"created_at": string,"email": string | null,"external_cart_id": string,"id": string,"items": NonNullable<Json>,"last_activity_at": string,"order_id": string | null,"order_total": number | null,"ordered_at": string | null,"recovered_by": string | null,"status": string,"store_id": string,"total": number,"updated_at": string,"utm": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id": string,"id"?: string,"items"?: NonNullable<Json>,"last_activity_at"?: string,"order_id"?: string | null,"order_total"?: number | null,"status"?: string,"store_id": string,"total"?: number,"updated_at"?: string,"utm"?: Json | null
+                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id": string,"id"?: string,"items"?: NonNullable<Json>,"last_activity_at"?: string,"order_id"?: string | null,"order_total"?: number | null,"ordered_at"?: string | null,"recovered_by"?: string | null,"status"?: string,"store_id": string,"total"?: number,"updated_at"?: string,"utm"?: Json | null
                   }
                   Update: {
-                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id"?: string,"id"?: string,"items"?: NonNullable<Json>,"last_activity_at"?: string,"order_id"?: string | null,"order_total"?: number | null,"status"?: string,"store_id"?: string,"total"?: number,"updated_at"?: string,"utm"?: Json | null
+                    "abandoned_at"?: string | null,"consent"?: boolean,"created_at"?: string,"email"?: string | null,"external_cart_id"?: string,"id"?: string,"items"?: NonNullable<Json>,"last_activity_at"?: string,"order_id"?: string | null,"order_total"?: number | null,"ordered_at"?: string | null,"recovered_by"?: string | null,"status"?: string,"store_id"?: string,"total"?: number,"updated_at"?: string,"utm"?: Json | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "carts_recovered_by_fkey"
+      columns: ["recovered_by"]
+isOneToOne: false
+      referencedRelation: "recovery_messages"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "carts_store_id_fkey"
       columns: ["store_id"]
 isOneToOne: false
@@ -213,7 +219,7 @@ isOneToOne: false
 { Args: { "p_cart_id": string,"p_consent": boolean,"p_email"?: string,"p_event_id": string,"p_items": Json,"p_occurred_at": string,"p_store": string,"p_total": number,"p_utm"?: Json }; Returns: string
                            },
 "record_order":
-{ Args: { "p_cart_id": string,"p_event_id": string,"p_order_id": string,"p_store": string,"p_total": number }; Returns: string
+{ Args: { "p_cart_id": string,"p_event_id": string,"p_order_id": string,"p_reminder"?: string,"p_store": string,"p_total": number }; Returns: string
                            },
 "reminder_context":
 { Args: { "p_message": string }; Returns: {
@@ -225,6 +231,11 @@ isOneToOne: false
                            },
 "save_reminder_copy":
 { Args: { "p_closing"?: string,"p_intro"?: string,"p_message": string,"p_source": string,"p_subject"?: string }; Returns: undefined
+                           },
+"store_recovery_stats":
+{ Args: { "p_since": string,"p_store": string }; Returns: {
+              "abandoned_carts": number,"recovered_orders": number,"recovered_revenue": number,"reminder_orders": number,"reminder_revenue": number,"reminders_sent": number
+            }[]
                            },
 "unsubscribe":
 { Args: { "p_message": string }; Returns: boolean

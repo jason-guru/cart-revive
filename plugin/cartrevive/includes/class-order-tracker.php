@@ -7,6 +7,7 @@ final class CartRevive_Order_Tracker
     private const CART_META = '_cartrevive_cart_id';
     private const REPORTED_META = '_cartrevive_reported';
     private const PLACED_STATUSES = ['processing', 'completed'];
+    private const REMINDER_META = '_cartrevive_reminder_id';
 
     public static function register(): void
     {
@@ -23,6 +24,10 @@ final class CartRevive_Order_Tracker
             return;
         }
         $order->update_meta_data(self::CART_META, $cart_id);
+        $reminder_id = CartRevive_Cart_Session::reminder_id();
+        if ($reminder_id !== null) {
+            $order->update_meta_data(self::REMINDER_META, $reminder_id);
+        }
         $order->save();
     }
 
@@ -41,6 +46,7 @@ final class CartRevive_Order_Tracker
                 'id' => (string) $order->get_id(),
                 'cart_id' => $cart_id,
                 'total' => (float) $order->get_total(),
+                'reminder_id' => $order->get_meta(self::REMINDER_META) ?: null,
             ]
         ]);
     }

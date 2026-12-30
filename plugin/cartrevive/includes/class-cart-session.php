@@ -8,6 +8,7 @@ final class CartRevive_Cart_Session
     private const EMAIL = 'cartrevive_email';
     private const CONSENT = 'cartrevive_consent';
     private const LAST_HASH = 'cartrevive_last_hash';
+    private const REMINDER = 'cartrevive_reminder_id';
 
     public static function cart_id(): string
     {
@@ -65,5 +66,17 @@ final class CartRevive_Cart_Session
     {
         WC()->session->set(self::CART_ID, null);
         WC()->session->set(self::LAST_HASH, null);
+        WC()->session->set(self::REMINDER, null);
+    }
+
+    public static function remember_reminder(?string $reminder_id): void
+    {
+        WC()->session->set(self::REMINDER, $reminder_id);
+    }
+
+    public static function reminder_id(): ?string
+    {
+        $id = (string) WC()->session->get(self::REMINDER, '');
+        return $id === ''? null : $id;
     }
 }

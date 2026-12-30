@@ -43,6 +43,7 @@ async function recordOrder(admin: Admin, storeId: string, event: OrderPlaced): P
     p_cart_id: event.order.cart_id,
     p_order_id: event.order.id,
     p_total: event.order.total,
+    p_reminder: event.order.reminder_id ?? undefined,
   });
   if (error) throw error;
   return data;

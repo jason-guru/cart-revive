@@ -16,6 +16,8 @@ async function StoreList() {
                 <li key={store.id}>
                     <p className="font-medium">{store.name} | {store.id}</p>
                     <p className="text-sm text-muted-foreground">{store.site_url}</p>
+                    <Link className="text-sm underline underline-offset-4 mr-2" href={`/app/stores/${store.id}`}>Recovery stats</Link>
+
                     <Link className="text-sm underline underline-offset-4" href={`/app/stores/${store.id}/voice`}>Reminder voice</Link>
                 </li>
             ))}
