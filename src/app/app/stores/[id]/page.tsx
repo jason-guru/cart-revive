@@ -8,6 +8,7 @@ import { recentRecoveries, RecentRecovery, recoveryStats } from "@/lib/stats/rec
 import { BackToStores } from '../back-to-stores';
 import { cn } from "@/lib/utils";
 import { LiveRefresh } from './live-refresh';
+import { PeriodLabel } from './period-label';
 
 type StorePageProps = PageProps<'/app/stores/[id]'>;
 
@@ -51,7 +52,7 @@ function PeriodLinks({ storeId, current }: {storeId: string; current: Period }) 
                     href={`/app/stores/${storeId}?days=${days}`}
                     aria-current={days === current ? 'page' : undefined}
                     className={cn('rounded-md px-3 py-1.5 font-medium', days === current ? 'bg-charcoal text-white' : 'text-charcoal/85 hover:text-charcoal')}
-                >Last {days} days</Link>
+                ><PeriodLabel>Last {days} days</PeriodLabel></Link>
             ))}
         </nav>
     );
