@@ -20,6 +20,7 @@ final class CartRevive_Checkout_Capture
         if (!is_checkout() || is_order_received_page()) {
             return;
         }
+        self::prepare_cart_id();
         wp_enqueue_script('cartrevive-capture', plugins_url('assets/capture.js',
          CARTREVIVE_FILE),
          [], CARTREVIVE_VERSION, true);
@@ -28,6 +29,13 @@ final class CartRevive_Checkout_Capture
             'endpoint' => WC_AJAX::get_endpoint(self::ACTION),
             'nonce' => wp_create_nonce(self::ACTION),
         ]);
+    }
+
+    private static function prepare_cart_id(): void
+    {
+        if (WC()->session && WC()->cart && !WC()->cart->is_empty()) {
+            CartRevive_Cart_Session::cart_id();
+        }
     }
 
     public static function handle()

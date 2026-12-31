@@ -20,7 +20,7 @@ final class CartRevive_Order_Tracker
     public static function link_cart(WC_Order $order)
     {
         $cart_id = WC()->session ? CartRevive_Cart_Session::existing_cart_id() : null;
-        if ($cart_id === null) {
+        if ($cart_id === null || CartRevive_Cart_Session::email() === null) {
             return;
         }
         $order->update_meta_data(self::CART_META, $cart_id);
