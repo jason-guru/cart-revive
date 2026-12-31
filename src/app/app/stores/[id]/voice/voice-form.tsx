@@ -10,7 +10,7 @@ type Props = { storeId: string; brandVoice: string; aiCopy: boolean };
 
 function CopyPreview({ copy }: { copy: ReminderCopy }) {
   return (
-    <section aria-label="Preview" className="flex flex-col gap-2 rounded-md border p-4 text-sm">
+    <section aria-label="Preview" className="flex flex-col gap-2 rounded-xl border border-charcoal/10 bg-white p-6 text-sm">
       <p><strong>Subject:</strong> {copy.subject}</p>
       <p>{copy.intro}</p>
       <p>{copy.closing}</p>
@@ -37,11 +37,11 @@ export function VoiceForm(props: Props) {
           maxLength={500}
           rows={4}
           placeholder="Warm and playful, short sentences, no slang."
-          className="rounded-md border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="rounded-md border border-input bg-white px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
       </div>
       <Label>
-        <input type="checkbox" name="aiCopy" checked={aiCopy} onChange={(event) => setAiCopy(event.target.checked)} />
+        <input type="checkbox" className="accent-charcoal" name="aiCopy" checked={aiCopy} onChange={(event) => setAiCopy(event.target.checked)} />
         Let Claude write the reminder words
       </Label>
       <div className="flex gap-2">

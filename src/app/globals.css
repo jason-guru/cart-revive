@@ -11,6 +11,9 @@
   --color-tomato: #cf2a15;
   --color-tomato-deep: #a51d0c;
   --color-paper: #fffafa;
+  --color-mist: #f0f0f5;
+  --color-charcoal: #424242;
+  --color-apricot: #ffb26b;
 }
 
 @theme inline {

@@ -39,5 +39,12 @@ export function LiveRefresh({ storeId }: { storeId: string }) {
         };
         }, [router, storeId]);
 
-    return <p className="text-xs text-muted-foreground">{live ? '● Live' : 'Connecting…'}</p>;
+    if (!live) return <p className="text-xs text-charcoal/85">Connecting…</p>;
+
+    return (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-green-700">
+            <span aria-hidden="true" className="size-2 rounded-full bg-green-600 motion-safe:animate-pulse" />
+            Live
+        </p>
+    );
 }
