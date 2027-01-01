@@ -2,9 +2,23 @@
 
 AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, CartRevive emails them a reminder about their actual cart, with words written by AI in the store's voice, and stops as soon as they buy. A live dashboard shows the store owner how much revenue was recovered.
 
-**Live app:** https://cartrevive.space/login
+- **Live app:** https://cartrevive.space
+- **Demo store:** https://digital-store.brahma-mind.space
+- **Demo video:** https://youtu.be/jPYe2NTpAv0
+- **Case study:** [CASE_STUDY.md](case-study/CASE_STUDY.md)
 
-> **Status: in development.** Accounts, stores, cart capture, AI-written recovery emails, unsubscribe and cart restore links, and the recovered revenue dashboard work end to end in the local setup below. The live app doesn't receive carts yet. The production worker runs every 5 minutes. A demo store and case study are next; see the [roadmap](#roadmap).
+![Store dashboard with recovered revenue, revenue from reminder clicks, abandoned carts and reminders sent](case-study/screenshots/1-dashboard.png)
+
+> **Status: working demo.** The live app receives carts from the demo store and sends real reminder emails. The store is fictional, and the numbers in the screenshot come from test runs.
+
+## Try it
+
+1. Open the [demo store](https://digital-store.brahma-mind.space) and add a product to your cart.
+2. At checkout, enter your own email address and tick **Email me a reminder if I don’t finish my order**.
+3. Close the tab without ordering. The reminder arrives in a little over an hour.
+4. Click **Return to your cart** in the email. Your cart is rebuilt at checkout, even in another browser.
+
+Every reminder has an unsubscribe link.
 
 ## What works today
 
@@ -263,6 +277,8 @@ You need Node 26, Docker and the [Supabase CLI](https://supabase.com/docs/guides
    docker compose run --rm cli wp plugin activate woocommerce cartrevive
    ```
 
+   The `admin` / `password` login is only for this store on your own computer. Don't use it on a live site.
+
 2. Add a product, turn on Cash on delivery for test orders, open the shop to guests and turn on readable URLs such as `/shop`. The first command may print nothing.
 
    ```bash
@@ -376,4 +392,8 @@ RUN_LIVE=1 npx vitest run reminder-copy.live --reporter=verbose --silent=false
 - [x] Scheduled recovery emails that stop on purchase
 - [x] AI-written messages with a fallback template
 - [x] Dashboard with recovered revenue and live updates
-- [ ] Demo store and case study
+- [x] Demo store and case study
+
+## License
+
+All rights reserved. You can read the code, but you need permission to use or copy it. See [LICENSE](LICENSE).
