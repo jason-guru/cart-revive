@@ -4,7 +4,7 @@ AI cart recovery for WooCommerce stores. When a shopper leaves at checkout, Cart
 
 - **Live app:** https://cartrevive.space
 - **Demo store:** https://digital-store.brahma-mind.space
-- **Demo video:** https://youtu.be/jPYe2NTpAv0
+- **Demo video:** https://youtu.be/3nWUkoGg_UQ
 - **Case study:** [CASE_STUDY.md](case-study/CASE_STUDY.md)
 
 ![Store dashboard with recovered revenue, revenue from reminder clicks, abandoned carts and reminders sent](case-study/screenshots/1-dashboard.png)
