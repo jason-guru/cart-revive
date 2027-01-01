@@ -1,15 +1,15 @@
 const steps = [
   {
     title: "A shopper leaves at checkout",
-    text: "A small WordPress plugin on your store tells CartRevive what was in the cart.",
+    text: "They’ve entered their email and agreed to a reminder. A small WordPress plugin tells CartRevive what was in the cart.",
   },
   {
     title: "AI writes the email",
-    text: "The message mentions the items they chose and links straight back to their saved cart.",
+    text: "It sounds like your shop. Code adds the items, total and link, so the AI can’t get a price wrong.",
   },
   {
-    title: "They buy, and the emails stop",
-    text: "The order ends the sequence, and your dashboard adds it to the revenue you’ve recovered.",
+    title: "They come back and buy",
+    text: "One click rebuilds their cart, even in another browser. Your dashboard adds the order to the revenue you’ve recovered.",
   },
 ];
 

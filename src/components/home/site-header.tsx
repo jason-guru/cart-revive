@@ -12,7 +12,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main" className="flex items-center">
           <a href="#how-it-works" className={`${linkStyle} max-sm:hidden`}>How it works</a>
-          <a href="#progress" className={`${linkStyle} max-sm:hidden`}>Progress</a>
+          <a href="#demo" className={`${linkStyle} max-sm:hidden`}>Demo</a>
           <Link href="/login" className={linkStyle}>Log in</Link>
         </nav>
       </div>

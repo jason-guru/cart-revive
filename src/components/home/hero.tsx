@@ -1,3 +1,4 @@
+import { projectLinks } from "@/lib/project-links";
 import { BasketIllustration } from "./basket-illustration";
 import { CtaLink } from "./cta-link";
 import { EmailPreview } from "./email-preview";
@@ -11,15 +12,21 @@ export function Hero() {
             Bring shoppers back to the carts they left
           </h1>
           <p className="mt-5 max-w-prose text-lg leading-relaxed">
-            CartRevive is cart recovery for WooCommerce. AI writes each email from what’s actually in the
-            cart, and the emails stop as soon as the shopper buys.
+            CartRevive is cart recovery for WooCommerce. Each abandoned cart gets one reminder, written by
+            AI in your shop’s voice, and a live dashboard shows the sales that came back.
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <CtaLink href="/app">Add your store</CtaLink>
+            <a
+              href={projectLinks.demoVideo}
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-wine"
+            >
+              Watch the 2-minute video
+            </a>
           </div>
           <p className="mt-5 max-w-prose text-[15px] leading-relaxed">
-            In development: you can create an account, add a store, set its brand voice and open its recovered
-            revenue dashboard today. A public demo store is coming next.
+            Only shoppers who tick the reminder box at checkout are emailed, and every email has an unsubscribe
+            link.
           </p>
         </div>
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none lg:pb-40">

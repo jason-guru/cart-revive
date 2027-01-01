@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cart Revive",
-  description: "CartRevive is an AI cart-recovery app for WooCommerce stores",
+  title: "CartRevive: cart recovery for WooCommerce",
+  description: "CartRevive emails shoppers one reminder about the cart they left, written by AI in your store’s voice, and shows you the revenue it brings back.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
