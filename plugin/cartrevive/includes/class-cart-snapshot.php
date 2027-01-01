@@ -27,10 +27,15 @@ final class CartRevive_Cart_Snapshot
         return [
             'product_id' => (int) $line['product_id'],
             'variation_id' => (int) $line['variation_id'],
-            'name' => mb_substr($product->get_name(), 0, 200),
+            'name' => mb_substr(self::plain_name($product), 0, 200),
             'quantity' => (int) $line['quantity'],
             'price' => (float) wc_get_price_to_display($product),
             'image' => $image ?: null,
         ];
+    }
+
+    private static function plain_name(WC_Product $product): string
+    {
+        return html_entity_decode($product->get_name(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 }

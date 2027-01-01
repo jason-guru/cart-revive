@@ -2,14 +2,14 @@
 /**
  * Plugin Name: CartRevive
  * Description: Sends cart and order events to CartRevive for abandoned cart recovery.
- * Version: 0.2.0
+ * Version: 0.2.1
  * Requires Plugins: woocommerce
  * Requires PHP: 8.1
  */
 
 defined('ABSPATH') || exit;
 
-const CARTREVIVE_VERSION = '0.2.0';
+const CARTREVIVE_VERSION = '0.2.1';
 const CARTREVIVE_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/class-settings.php';
