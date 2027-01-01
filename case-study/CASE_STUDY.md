@@ -16,7 +16,7 @@ Each abandoned cart gets one reminder, and only if the shopper agreed to it at c
 
 ## See it work
 
-- **Demo video (2 min 16 s):** [Watch on YouTube](https://youtu.be/3nWUkoGg_UQ)
+- **Demo video (2 min 16 s):** [Watch on YouTube](https://youtu.be/n334dOvntQQ)
 - **Demo store:** [Inkwell & Lantern](https://digital-store.brahma-mind.space), a fictional bookshop. Leave a cart with your own email address, tick the reminder box, and the email arrives about an hour later.
 - **Live app:** [cartrevive.space](https://cartrevive.space)
 
