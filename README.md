@@ -396,4 +396,4 @@ RUN_LIVE=1 npx vitest run reminder-copy.live --reporter=verbose --silent=false
 
 ## License
 
-All rights reserved. You can read the code, but you need permission to use or copy it. See [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
